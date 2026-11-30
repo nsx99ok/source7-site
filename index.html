@@ -68,6 +68,47 @@
   .mist b{color:var(--ink)}
   .mist .n{font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
 </style>
+<!-- Umami 访问统计（无 cookie、不拖慢首屏） -->
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="f89cb358-cbb1-4955-9f46-3184fe243e21"></script>
+  <script>
+  /* 关键行为追踪：计算器使用 / 询盘点击 / 邮箱复制 */
+  document.addEventListener('DOMContentLoaded', function () {
+    // 1) 计算器算过一次
+    var calcBtn = document.querySelector('#calc-btn, button[onclick*="calc"], .calc-btn');
+    var firedCalc = false;
+    function trackCalc() {
+      if (firedCalc) return;
+      firedCalc = true;
+      if (window.umami) window.umami.track('calculator-used');
+    }
+    if (calcBtn) calcBtn.addEventListener('click', trackCalc);
+    // 兜底：任何 input 变更后 3 秒内有结果出现，也算用了
+    var inputs = document.querySelectorAll('#lot, #aql, input[type=number]');
+    inputs.forEach(function (el) {
+      el.addEventListener('change', function () {
+        setTimeout(function () {
+          var out = document.querySelector('#result, .result, #output');
+          if (out && out.innerText && out.innerText.trim().length > 10) trackCalc();
+        }, 1200);
+      });
+    });
+    // 2) 询盘 / 报价 CTA 点击
+    document.querySelectorAll('a[href^="mailto:"], a[href*="calendly"], .cta, .btn-primary').forEach(function (a) {
+      a.addEventListener('click', function () {
+        if (window.umami) window.umami.track('cta-click', { text: (a.innerText||'').trim().slice(0,40) });
+      });
+    });
+    // 3) 滚动到底部（看完了）
+    var reached = false;
+    window.addEventListener('scroll', function () {
+      if (reached) return;
+      if ((window.innerHeight + window.scrollY) >= document.body.scrollHeight - 200) {
+        reached = true;
+        if (window.umami) window.umami.track('scroll-bottom');
+      }
+    }, { passive: true });
+  });
+  </script>
 </head>
 <body>
 
